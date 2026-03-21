@@ -16,12 +16,12 @@ public final class LogLevels {
         }
 
         return switch (rawLevel.trim().toUpperCase(Locale.ROOT)) {
-            case "TRACE" -> Level.FINER;
-            case "DEBUG" -> Level.FINE;
-            case "INFO" -> Level.INFO;
-            case "WARN", "WARNING" -> Level.WARNING;
-            case "ERROR" -> Level.SEVERE;
-            default -> defaultLevel;
+        case "TRACE" -> Level.FINER;
+        case "DEBUG" -> Level.FINE;
+        case "INFO" -> Level.INFO;
+        case "WARN", "WARNING" -> Level.WARNING;
+        case "ERROR" -> Level.SEVERE;
+        default -> defaultLevel;
         };
     }
 
@@ -30,8 +30,8 @@ public final class LogLevels {
             return false;
         }
         return switch (rawLevel.trim().toUpperCase(Locale.ROOT)) {
-            case "TRACE", "DEBUG", "INFO", "WARN", "WARNING", "ERROR" -> true;
-            default -> false;
+        case "TRACE", "DEBUG", "INFO", "WARN", "WARNING", "ERROR" -> true;
+        default -> false;
         };
     }
 }
