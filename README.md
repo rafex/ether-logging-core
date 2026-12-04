@@ -1,8 +1,9 @@
 # ether-logging-core
 
 Utilidades ligeras de logging sobre `java.util.logging` (JUL) para el ecosistema Ether.
-Sin dependencias externas. Proporciona una API de conveniencia, configuración programática
-y un formateador con salida ISO-8601 en UTC.
+Sin dependencias Java externas. Proporciona una API de conveniencia, configuración
+programática y un formateador con salida ISO-8601 en UTC. El envío SFTP opcional requiere
+el cliente OpenSSH del sistema.
 
 ## Maven Dependency
 
@@ -10,7 +11,7 @@ y un formateador con salida ISO-8601 en UTC.
 <dependency>
     <groupId>dev.rafex.ether.logging</groupId>
     <artifactId>ether-logging-core</artifactId>
-    <version>8.0.0-SNAPSHOT</version>
+    <version>9.5.5-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -63,6 +64,49 @@ LoggingConfigurator.configureRootLogger();
 // Nivel explícito
 LoggingConfigurator.configureRootLogger(Level.FINE);
 ```
+
+Se pueden añadir handlers JUL al root logger. El configurador instala el handler de
+consola y conserva los niveles/formateadores definidos en los handlers adicionales:
+
+```java
+var archiveHandler = new GzipRotatingFileHandler(
+        Path.of("var/log/ether"), "orders", 32L * 1024 * 1024, 20);
+LoggingConfigurator.configureRootLogger(Level.INFO, archiveHandler);
+```
+
+El handler rota por tamaño, comprime cada archivo cerrado como GZIP en segundo plano
+y conserva hasta 20 archivos locales. El valor `0` en `maxLocalArchives` desactiva
+la limpieza. Para evitar perder archivos mientras un destino remoto no está disponible,
+los archivos pendientes de envío no se eliminan y pueden superar ese límite.
+
+### Archivo remoto por SFTP
+
+El transporte SFTP usa el cliente OpenSSH instalado en el sistema, sin agregar
+dependencias Java. Se exige verificación estricta de host con un archivo
+`known_hosts` existente y una llave privada existente. El directorio remoto debe
+estar creado previamente. Los envíos ocurren en segundo plano y se reintentan mientras
+el proceso siga activo; los GZIP permanecen en el spool local hasta que se confirme
+el envío y pueden eliminarse después por la política de retención local.
+
+```java
+var sftp = new OpenSshSftpTransport(
+        System.getenv("LOG_SFTP_HOST"),
+        System.getenv("LOG_SFTP_USER"),
+        22,
+        Path.of(System.getenv("LOG_SFTP_IDENTITY")),
+        Path.of(System.getenv("LOG_SFTP_KNOWN_HOSTS")),
+        "/incoming/ether-logs",
+        Duration.ofSeconds(30));
+
+var archiveHandler = new GzipRotatingFileHandler(
+        Path.of("var/log/ether"), "orders", 32L * 1024 * 1024, 20, sftp);
+LoggingConfigurator.configureRootLogger(Level.INFO, archiveHandler);
+```
+
+El nombre remoto se publica mediante un archivo temporal `.part` y un rename tras
+completar la transferencia. No se admite FTP sin cifrar. Para otros destinos propios
+(por ejemplo, un filesystem montado o un endpoint HTTPS autogestionado), se puede
+implementar `LogArchiveTransport` con APIs del JDK.
 
 Llamar a `configureRootLogger()` antes de cualquier otro código garantiza que
 todos los loggers hereden el formateador y el nivel correcto.
@@ -152,7 +196,7 @@ public class Main {
 
 ## Compatibilidad
 
-- Java 21+
+- Java 25+
 - Sin dependencias externas (solo `java.util.logging`)
 - Compatible con GraalVM native-image
 
@@ -166,7 +210,7 @@ public class Main {
 | Configuración en arranque | Programática | XML / Groovy | XML / JSON |
 | GraalVM native | Sin config | Requiere hints | Requiere hints |
 | API de conveniencia (`{}`) | Sí | Sí | Sí |
-| Rotación de ficheros | No (usa JUL handlers) | Sí | Sí |
+| Rotación de ficheros | Sí, por tamaño con GZIP | Sí | Sí |
 
 > Usa `ether-logging-core` en servicios simples y herramientas CLI. Para aplicaciones
 > que requieren rotación de logs o configuración externa compleja, considera añadir

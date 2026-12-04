@@ -41,23 +41,42 @@ public final class LoggingConfigurator {
     }
 
     public static Logger configureRootLogger(final Level level) {
-        return configureRootLogger(level, new EtherLogFormatter());
+        return configureRootLogger(level, new EtherLogFormatter(), new Handler[0]);
     }
 
     public static Logger configureRootLogger(final Level level, final EtherLogFormatter formatter) {
+        return configureRootLogger(level, formatter, new Handler[0]);
+    }
+
+    public static Logger configureRootLogger(final Level level, final Handler... additionalHandlers) {
+        return configureRootLogger(level, new EtherLogFormatter(), additionalHandlers);
+    }
+
+    public static Logger configureRootLogger(
+            final Level level,
+            final EtherLogFormatter formatter,
+            final Handler... additionalHandlers) {
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(formatter, "formatter");
+        Objects.requireNonNull(additionalHandlers, "additionalHandlers");
+        for (final Handler handler : additionalHandlers) {
+            Objects.requireNonNull(handler, "additional handler");
+        }
 
         final Logger root = Logger.getLogger("");
         root.setLevel(level);
         for (final Handler handler : root.getHandlers()) {
             root.removeHandler(handler);
+            handler.close();
         }
 
         final var consoleHandler = new ConsoleHandler();
         consoleHandler.setLevel(level);
         consoleHandler.setFormatter(formatter);
         root.addHandler(consoleHandler);
+        for (final Handler handler : additionalHandlers) {
+            root.addHandler(handler);
+        }
         return root;
     }
 
