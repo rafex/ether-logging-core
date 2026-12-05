@@ -13,8 +13,13 @@ permissions:
 
 jobs:
   release-candidate:
-    uses: rafex/ether-deployment-hub/.github/workflows/build-central-candidate.yml@f09068fdc0cab2065ee0a81144f49fbc774356e3
+    uses: rafex/ether-deployment-hub/.github/workflows/build-central-candidate.yml@45a59a0ed716ea9938054be839f07acc516fc1a9
     with:
       module: ether-logging-core
+      artifact-id: ether-logging-core
+      artifact-packaging: jar
       pom-path: ether-logging-core/pom.xml
       initial-version: 9.5.7
+    secrets:
+      GPG_PRIVATE_KEY_B64: ${{ secrets.GPG_PRIVATE_KEY_B64 }}
+      MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
